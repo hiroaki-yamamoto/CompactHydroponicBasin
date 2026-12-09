@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Text;
+using System.Threading;
 using RimWorld;
 using Verse;
 
@@ -13,17 +14,36 @@ public class Building_CompactHydroponicBasin : Building_PlantGrower
 {
   private readonly List<PlantGrowthSample> inspectSamples =
     new(BasinConstants.BasinCellCount);
+  private CompBuiltInSunLamp? sunLampComp;
 
   /// <summary>
   /// Gets the cached Built-in Sun Lamp component attached to this basin.
   /// </summary>
-  public CompBuiltInSunLamp? SunLampComp { get; private set; }
+  public CompBuiltInSunLamp? SunLampComp
+  {
+    get
+    {
+      CompBuiltInSunLamp? cached = Volatile.Read(ref sunLampComp);
+      if (cached != null)
+      {
+        return cached;
+      }
+
+      CompBuiltInSunLamp? resolved = GetComp<CompBuiltInSunLamp>();
+      if (resolved != null)
+      {
+        Interlocked.CompareExchange(ref sunLampComp, resolved, null);
+      }
+
+      return Volatile.Read(ref sunLampComp);
+    }
+  }
 
   /// <inheritdoc />
   public override void SpawnSetup(Map map, bool respawningAfterLoad)
   {
     base.SpawnSetup(map, respawningAfterLoad);
-    SunLampComp = GetComp<CompBuiltInSunLamp>();
+    Volatile.Write(ref sunLampComp, GetComp<CompBuiltInSunLamp>());
   }
 
   /// <inheritdoc />

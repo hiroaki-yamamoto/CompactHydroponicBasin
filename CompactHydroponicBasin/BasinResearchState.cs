@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Threading;
 using Verse;
 
@@ -113,6 +114,48 @@ public static class BasinResearchState
     Volatile.Write(ref current, BasinResearchSnapshot.Initial);
   }
 
+  /// <summary>
+  /// Synchronizes power draw and ambient glow for all spawned basins across
+  /// active maps.
+  /// </summary>
+  public static void SyncSpawnedBasins()
+  {
+    if (Verse.Current.Game == null)
+    {
+      return;
+    }
+
+    List<Map>? maps = Find.Maps;
+    if (maps == null || maps.Count == 0)
+    {
+      return;
+    }
+
+    ThingDef? basinDef = DefDatabase<ThingDef>.GetNamedSilentFail(
+      BasinConstants.BuildingDefName);
+    if (basinDef == null)
+    {
+      return;
+    }
+
+    for (int i = 0; i < maps.Count; i++)
+    {
+      List<Thing>? basins = maps[i].listerThings?.ThingsOfDef(basinDef);
+      if (basins == null)
+      {
+        continue;
+      }
+
+      for (int j = 0; j < basins.Count; j++)
+      {
+        if (basins[j] is Building_CompactHydroponicBasin basin)
+        {
+          basin.SunLampComp?.SyncPowerAndGlow();
+        }
+      }
+    }
+  }
+
   private static bool CurrentGameHasResearchManager()
   {
     return Verse.Current.Game != null && Find.ResearchManager != null;
@@ -133,10 +176,21 @@ public sealed class BasinResearchGameComponent : GameComponent
   }
 
   /// <inheritdoc />
+  public override void ExposeData()
+  {
+    base.ExposeData();
+    if (Scribe.mode == LoadSaveMode.PostLoadInit)
+    {
+      BasinResearchState.Refresh();
+    }
+  }
+
+  /// <inheritdoc />
   public override void FinalizeInit()
   {
     base.FinalizeInit();
     BasinResearchState.Refresh();
+    BasinResearchState.SyncSpawnedBasins();
   }
 
   /// <inheritdoc />
@@ -151,5 +205,6 @@ public sealed class BasinResearchGameComponent : GameComponent
   {
     base.LoadedGame();
     BasinResearchState.Refresh();
+    BasinResearchState.SyncSpawnedBasins();
   }
 }

@@ -24,8 +24,9 @@ public sealed class CompBuiltInSunLamp : ThingComp
   /// Gets whether the user has toggled the Built-in Sun Lamp on and the
   /// required research has been completed.
   /// </summary>
-  public bool SunLampEnabled =>
-    sunLampEnabled && BasinResearchState.Current.SunLampUnlocked;
+  public bool SunLampEnabled => BasinMath.ComputeEffectiveSunLampEnabled(
+    sunLampEnabled,
+    BasinResearchState.Current.SunLampUnlocked);
 
   /// <summary>
   /// Gets whether the Built-in Sun Lamp is actively emitting light (enabled
@@ -44,9 +45,11 @@ public sealed class CompBuiltInSunLamp : ThingComp
       float basePower = powerComp != null
         ? powerComp.Props.PowerConsumption
         : BasinConstants.BasePowerConsumptionWatts;
-      return SunLampEnabled
-        ? basePower + Props.extraPowerConsumption
-        : basePower;
+      return BasinMath.ComputeBasinPowerConsumption(
+        basePower,
+        Props.extraPowerConsumption,
+        sunLampEnabled,
+        BasinResearchState.Current.SunLampUnlocked);
     }
   }
 
@@ -91,7 +94,9 @@ public sealed class CompBuiltInSunLamp : ThingComp
   /// <param name="enabled">Desired toggle state.</param>
   public void SetSunLampEnabled(bool enabled)
   {
-    bool next = enabled && BasinResearchState.Current.SunLampUnlocked;
+    bool next = BasinMath.ComputeNextSunLampEnabled(
+      enabled,
+      BasinResearchState.Current.SunLampUnlocked);
     if (sunLampEnabled == next)
     {
       SyncPowerAndGlow();
@@ -107,11 +112,6 @@ public sealed class CompBuiltInSunLamp : ThingComp
   /// </summary>
   public void SyncPowerAndGlow()
   {
-    if (!BasinResearchState.Current.SunLampUnlocked)
-    {
-      sunLampEnabled = false;
-    }
-
     if (powerComp != null)
     {
       powerComp.PowerOutput = -CurrentPowerConsumption;
@@ -159,7 +159,7 @@ public sealed class CompBuiltInSunLamp : ThingComp
 
   private void UpdateGlowState()
   {
-    if (parent.Spawned && parent.Map != null)
+    if (parent != null && parent.Spawned && parent.Map != null)
     {
       glowerComp?.UpdateLit(parent.Map);
     }

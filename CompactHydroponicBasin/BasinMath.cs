@@ -215,4 +215,62 @@ public static class BasinMath
   {
     return !primaryEnabled;
   }
+
+  /// <summary>
+  /// Computes whether the Built-in Sun Lamp is effectively active given its
+  /// persisted toggle state and whether the required research is unlocked.
+  /// </summary>
+  /// <param name="storedEnabled">Persisted per-building toggle state.</param>
+  /// <param name="sunLampUnlocked">
+  /// Whether the Built-in Sun Lamp research is finished.
+  /// </param>
+  /// <returns>
+  /// <c>true</c> if enabled and unlocked; otherwise <c>false</c>.
+  /// </returns>
+  public static bool ComputeEffectiveSunLampEnabled(
+    bool storedEnabled,
+    bool sunLampUnlocked)
+  {
+    return storedEnabled && sunLampUnlocked;
+  }
+
+  /// <summary>
+  /// Computes the next persisted Sun Lamp toggle state when the user changes
+  /// the toggle, clamping to <c>false</c> while research is locked.
+  /// </summary>
+  /// <param name="requestedEnabled">Requested toggle state.</param>
+  /// <param name="sunLampUnlocked">
+  /// Whether the Built-in Sun Lamp research is finished.
+  /// </param>
+  /// <returns>Next persisted toggle state.</returns>
+  public static bool ComputeNextSunLampEnabled(
+    bool requestedEnabled,
+    bool sunLampUnlocked)
+  {
+    return requestedEnabled && sunLampUnlocked;
+  }
+
+  /// <summary>
+  /// Computes total basin power consumption in watts for the current Built-in
+  /// Sun Lamp state and research unlock status.
+  /// </summary>
+  /// <param name="basePowerWatts">Standby basin power draw in watts.</param>
+  /// <param name="extraPowerWatts">
+  /// Additional power draw when the Built-in Sun Lamp is active.
+  /// </param>
+  /// <param name="storedEnabled">Persisted per-building toggle state.</param>
+  /// <param name="sunLampUnlocked">
+  /// Whether the Built-in Sun Lamp research is finished.
+  /// </param>
+  /// <returns>Total power draw in watts.</returns>
+  public static float ComputeBasinPowerConsumption(
+    float basePowerWatts,
+    float extraPowerWatts,
+    bool storedEnabled,
+    bool sunLampUnlocked)
+  {
+    return ComputeEffectiveSunLampEnabled(storedEnabled, sunLampUnlocked)
+      ? basePowerWatts + extraPowerWatts
+      : basePowerWatts;
+  }
 }
