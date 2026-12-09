@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <CHB_Res_Basin.label>コンパクト水耕栽培器</CHB_Res_Basin.label>
+  <CHB_Res_Basin.description>4 株の作物を同時に栽培できる 2x2 サイズのコンパクト水耕栽培器の建築を解禁します。</CHB_Res_Basin.description>
+  <CHB_Res_SunLamp.label>ビルトイン太陽灯</CHB_Res_SunLamp.label>
+  <CHB_Res_SunLamp.description>コンパクト水耕栽培器のビルトイン太陽灯ボタンを解禁し、+2,900 W の電力で屋内の作物に常に 100% の光量を供給できるようになります。</CHB_Res_SunLamp.description>
+  <CHB_Res_AdvCult.label>高度栽培</CHB_Res_AdvCult.label>
+  <CHB_Res_AdvCult.description>コンパクト水耕栽培器で土壌作物・樹木・キノコ類を含むすべての栽培可能な植物を育てられるようになります。</CHB_Res_AdvCult.description>
+  <CHB_Res_Densify1.label>高密度化 1</CHB_Res_Densify1.label>
+  <CHB_Res_Densify1.description>コンパクト水耕栽培器に第 1 段階の高密度化を適用します（肥沃度 x140%、収穫量 x200%、栽培・収穫作業量 x200%）。</CHB_Res_Densify1.description>
+  <CHB_Res_Densify2.label>高密度化 2</CHB_Res_Densify2.label>
+  <CHB_Res_Densify2.description>コンパクト水耕栽培器に第 2 段階の高密度化を適用します（肥沃度 x140%、収穫量 x200%、栽培・収穫作業量 x200%・乗算累積）。</CHB_Res_Densify2.description>
+  <CHB_Res_Densify3.label>高密度化 3</CHB_Res_Densify3.label>
+  <CHB_Res_Densify3.description>コンパクト水耕栽培器に第 3 段階の高密度化を適用します（肥沃度 x140%、収穫量 x200%、栽培・収穫作業量 x200%・乗算累積）。</CHB_Res_Densify3.description>
+  <CHB_Res_Densify4.label>高密度化 4</CHB_Res_Densify4.label>
+  <CHB_Res_Densify4.description>コンパクト水耕栽培器に第 4 段階の高密度化を適用します（肥沃度 x140%、収穫量 x200%、栽培・収穫作業量 x200%・乗算累積）。</CHB_Res_Densify4.description>
+  <CHB_Res_Densify5.label>高密度化 5</CHB_Res_Densify5.label>
+  <CHB_Res_Densify5.description>コンパクト水耕栽培器に第 5 段階の高密度化を適用します（肥沃度 x140%、収穫量 x200%、栽培・収穫作業量 x200%・乗算累積）。</CHB_Res_Densify5.description>
+</LanguageData>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <ResearchTabDef>
+    <defName>CHB_ResearchTab</defName>
+    <label>Compact Hydroponic Basin</label>
+    <generalTitle>Compact Hydroponic Basin</generalTitle>
+    <generalDescription>Upgradeable compact hydroponic cultivation technology.</generalDescription>
+    <visibleByDefault>true</visibleByDefault>
+  </ResearchTabDef>
+</Defs>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <CHBasin_SunLamp_Label>Built-in Sun Lamp</CHBasin_SunLamp_Label>
+  <CHBasin_SunLamp_Desc>Toggle the basin's built-in sun lamp. When enabled, crops receive a constant 100% light indoors without an external sun lamp and emit a subtle ambient glow around the basin, consuming an extra 2,900 W of power.</CHBasin_SunLamp_Desc>
+  <CHBasin_SunLamp_LockedReason>Requires research: Built-in Sun Lamp</CHBasin_SunLamp_LockedReason>
+  <CHBasin_Inspect_Planted>Planted: {0}</CHBasin_Inspect_Planted>
+  <CHBasin_Inspect_NothingPlanted>None</CHBasin_Inspect_NothingPlanted>
+  <CHBasin_Inspect_Fertility>Final fertility: {0}</CHBasin_Inspect_Fertility>
+  <CHBasin_Inspect_ExpectedYield>Expected harvest yield: {0}</CHBasin_Inspect_ExpectedYield>
+  <CHBasin_Inspect_Eta>ETA until harvestable: {0}</CHBasin_Inspect_Eta>
+  <CHBasin_Inspect_EtaReady>Ready to harvest</CHBasin_Inspect_EtaReady>
+  <CHBasin_Inspect_EtaPaused>Growth paused</CHBasin_Inspect_EtaPaused>
+  <CHBasin_Inspect_EtaNone>No crops growing</CHBasin_Inspect_EtaNone>
+</LanguageData>

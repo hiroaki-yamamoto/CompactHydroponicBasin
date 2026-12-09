@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <ThingDef ParentName="BuildingBase">
+    <defName>CHB_CompactHydroponicBasin</defName>
+    <label>Compact Hydroponic Basin</label>
+    <description>A compact 2x2 hydroponic basin capable of hosting four crops. Starts with standard hydroponic performance and can be upgraded through research with a built-in sun lamp, expanded crop support, and cultivation densification.</description>
+    <thingClass>CompactHydroponicBasin.Building_CompactHydroponicBasin</thingClass>
+    <graphicData>
+      <texPath>Things/Building/CHBasin/CHBasin</texPath>
+      <graphicClass>Graphic_Multi</graphicClass>
+      <drawSize>(2,2)</drawSize>
+      <damageData>
+        <rect>(0.05,0.05,0.9,0.9)</rect>
+      </damageData>
+    </graphicData>
+    <size>(2,2)</size>
+    <altitudeLayer>LowPlant</altitudeLayer>
+    <passability>PassThroughOnly</passability>
+    <pathCost>30</pathCost>
+    <fillPercent>0.30</fillPercent>
+    <castEdgeShadows>true</castEdgeShadows>
+    <rotatable>true</rotatable>
+    <selectable>true</selectable>
+    <neverMultiSelect>false</neverMultiSelect>
+    <tickerType>Rare</tickerType>
+    <designationCategory>Production</designationCategory>
+    <minifiedDef>MinifiedThing</minifiedDef>
+    <thingCategories>
+      <li>BuildingsProduction</li>
+    </thingCategories>
+    <fertility>2.8</fertility>
+    <terrainAffordanceNeeded>Light</terrainAffordanceNeeded>
+    <constructionSkillPrerequisite>4</constructionSkillPrerequisite>
+    <researchPrerequisites>
+      <li>CHB_Res_Basin</li>
+    </researchPrerequisites>
+    <costList>
+      <Steel>100</Steel>
+      <ComponentIndustrial>5</ComponentIndustrial>
+      <ComponentSpacer>1</ComponentSpacer>
+    </costList>
+    <statBases>
+      <WorkToBuild>120</WorkToBuild>
+      <MaxHitPoints>100</MaxHitPoints>
+      <Flammability>0.5</Flammability>
+      <Mass>25</Mass>
+    </statBases>
+    <building>
+      <uninstallWork>120</uninstallWork>
+      <sowTag>Hydroponic</sowTag>
+      <defaultPlantToGrow>Plant_Rice</defaultPlantToGrow>
+      <buildingTags>
+        <li>Production</li>
+      </buildingTags>
+      <canPlaceOverImpassablePlant>false</canPlaceOverImpassablePlant>
+    </building>
+    <comps>
+      <li Class="CompProperties_Forbiddable" />
+      <li Class="CompProperties_Power">
+        <compClass>CompPowerTrader</compClass>
+        <basePowerConsumption>50</basePowerConsumption>
+      </li>
+      <li Class="CompProperties_Breakdownable" />
+      <li Class="CompactHydroponicBasin.CompProperties_BuiltInSunLamp">
+        <extraPowerConsumption>2900</extraPowerConsumption>
+        <iconPath>UI/Commands/BuiltInSunLamp</iconPath>
+      </li>
+      <li Class="CompProperties_Glower">
+        <compClass>CompactHydroponicBasin.CompBuiltInSunLampGlower</compClass>
+        <glowRadius>2.6</glowRadius>
+        <overlightRadius>0</overlightRadius>
+        <glowColor>(255,240,200,0)</glowColor>
+      </li>
+    </comps>
+  </ThingDef>
+</Defs>

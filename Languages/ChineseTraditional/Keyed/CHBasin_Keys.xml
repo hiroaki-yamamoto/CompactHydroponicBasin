@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <CHBasin_SunLamp_Label>內建太陽燈</CHBasin_SunLamp_Label>
+  <CHBasin_SunLamp_Desc>切換水耕栽培盆的內建太陽燈開關。開啟後，作物可在室內無需外部太陽燈的情況下獲得恆定 100% 光照，並在周圍 1 格產生微弱光暈，額外消耗 2,900 W 電力。</CHBasin_SunLamp_Desc>
+  <CHBasin_SunLamp_LockedReason>需要研究：內建太陽燈</CHBasin_SunLamp_LockedReason>
+  <CHBasin_Inspect_Planted>目前種植：{0}</CHBasin_Inspect_Planted>
+  <CHBasin_Inspect_NothingPlanted>無</CHBasin_Inspect_NothingPlanted>
+  <CHBasin_Inspect_Fertility>最終肥沃度：{0}</CHBasin_Inspect_Fertility>
+  <CHBasin_Inspect_ExpectedYield>預期收穫量：{0}</CHBasin_Inspect_ExpectedYield>
+  <CHBasin_Inspect_Eta>距離可收穫時間：{0}</CHBasin_Inspect_Eta>
+  <CHBasin_Inspect_EtaReady>可立即收穫</CHBasin_Inspect_EtaReady>
+  <CHBasin_Inspect_EtaPaused>生長已暫停</CHBasin_Inspect_EtaPaused>
+  <CHBasin_Inspect_EtaNone>尚未種植作物</CHBasin_Inspect_EtaNone>
+</LanguageData>

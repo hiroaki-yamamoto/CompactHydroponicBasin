@@ -72,7 +72,7 @@ hydroponics basin.
     the surrounding 1-tile radius.
   - When this switch is ON, the building's power consumption increases by
     2,900W.
-- The building shall be linkable.
+- The building shall be uninstallable and reinstallable (minifiable).
 - When multiple buildings are selected and a change is made from the command
   palette, it shall be applied to all selected buildings.
 - The Densify research grants buffs to the building in a multiplicative

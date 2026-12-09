@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <CHB_Res_Basin.label>Compact Hydroponic Basin</CHB_Res_Basin.label>
+  <CHB_Res_Basin.description>Unlocks construction of the Compact Hydroponic Basin, a 2x2 hydroponic unit hosting four crops with researchable upgrades.</CHB_Res_Basin.description>
+  <CHB_Res_SunLamp.label>Built-in Sun Lamp</CHB_Res_SunLamp.label>
+  <CHB_Res_SunLamp.description>Unlocks the Built-in Sun Lamp toggle on Compact Hydroponic Basins, providing 100% light indoors at an extra 2,900 W power draw.</CHB_Res_SunLamp.description>
+  <CHB_Res_AdvCult.label>Advanced Cultivation</CHB_Res_AdvCult.label>
+  <CHB_Res_AdvCult.description>Adapts Compact Hydroponic Basins to cultivate all sowable plants, including soil crops, trees, and fungi.</CHB_Res_AdvCult.description>
+  <CHB_Res_Densify1.label>Densify 1</CHB_Res_Densify1.label>
+  <CHB_Res_Densify1.description>Applies tier 1 cultivation densification to Compact Hydroponic Basins: Fertility x140%, Harvest Yield x200%, Cultivation and Harvest Work x200%.</CHB_Res_Densify1.description>
+  <CHB_Res_Densify2.label>Densify 2</CHB_Res_Densify2.label>
+  <CHB_Res_Densify2.description>Applies tier 2 cultivation densification to Compact Hydroponic Basins: Fertility x140%, Harvest Yield x200%, Cultivation and Harvest Work x200% (multiplicative).</CHB_Res_Densify2.description>
+  <CHB_Res_Densify3.label>Densify 3</CHB_Res_Densify3.label>
+  <CHB_Res_Densify3.description>Applies tier 3 cultivation densification to Compact Hydroponic Basins: Fertility x140%, Harvest Yield x200%, Cultivation and Harvest Work x200% (multiplicative).</CHB_Res_Densify3.description>
+  <CHB_Res_Densify4.label>Densify 4</CHB_Res_Densify4.label>
+  <CHB_Res_Densify4.description>Applies tier 4 cultivation densification to Compact Hydroponic Basins: Fertility x140%, Harvest Yield x200%, Cultivation and Harvest Work x200% (multiplicative).</CHB_Res_Densify4.description>
+  <CHB_Res_Densify5.label>Densify 5</CHB_Res_Densify5.label>
+  <CHB_Res_Densify5.description>Applies tier 5 cultivation densification to Compact Hydroponic Basins: Fertility x140%, Harvest Yield x200%, Cultivation and Harvest Work x200% (multiplicative).</CHB_Res_Densify5.description>
+</LanguageData>

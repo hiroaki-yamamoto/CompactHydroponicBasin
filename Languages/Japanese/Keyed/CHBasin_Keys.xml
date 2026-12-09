@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <CHBasin_SunLamp_Label>ビルトイン太陽灯</CHBasin_SunLamp_Label>
+  <CHBasin_SunLamp_Desc>設備に内蔵された太陽灯の ON/OFF を切り替えます。ON にすると、外部の太陽灯なしでも屋内の作物に常に 100% の光量を供給し、周囲 1 マスに淡い光を放ちます（消費電力 +2,900 W）。</CHBasin_SunLamp_Desc>
+  <CHBasin_SunLamp_LockedReason>必要な研究: ビルトイン太陽灯</CHBasin_SunLamp_LockedReason>
+  <CHBasin_Inspect_Planted>栽培中の作物: {0}</CHBasin_Inspect_Planted>
+  <CHBasin_Inspect_NothingPlanted>なし</CHBasin_Inspect_NothingPlanted>
+  <CHBasin_Inspect_Fertility>最終肥沃度: {0}</CHBasin_Inspect_Fertility>
+  <CHBasin_Inspect_ExpectedYield>予想収穫量: {0}</CHBasin_Inspect_ExpectedYield>
+  <CHBasin_Inspect_Eta>収穫可能までの時間: {0}</CHBasin_Inspect_Eta>
+  <CHBasin_Inspect_EtaReady>収穫可能</CHBasin_Inspect_EtaReady>
+  <CHBasin_Inspect_EtaPaused>成長停止中</CHBasin_Inspect_EtaPaused>
+  <CHBasin_Inspect_EtaNone>作物が植えられていません</CHBasin_Inspect_EtaNone>
+</LanguageData>

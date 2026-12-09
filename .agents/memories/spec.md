@@ -89,7 +89,8 @@ CompactHydroponicBasin/
 | Construction work `120`, Construction skill `4` | Sec. 4.1 |
 | Overview: crop, fertility, yield, ETA | Sec. 5.2 |
 | Initial power `50W`; `+2,900W` when Sun Lamp ON | Sec. 4.1, 5.3 |
-| Linkable building & multi-select palette apply | Sec. 4.1, 5.3, 8 |
+| Multi-select command palette apply | Sec. 4.1, 5.3 |
+| Uninstallable and reinstallable (minifiable) | Sec. 4.1, 6 |
 | 8 Research projects & multiplicative Densify | Sec. 4.2, 5.1, 5.4 |
 
 ---
@@ -163,7 +164,7 @@ Defined in `Defs/ThingDefs_Buildings/Buildings_CHBasin.xml`, inheriting from
   - `graphicClass`: `Graphic_Multi`
   - `drawSize`: `(2,2)`
 - **`size`**: `(2,2)`
-- **`altitudeLayer`**: `Building`
+- **`altitudeLayer`**: `LowPlant`
 - **`passability`**: `PassThroughOnly`
 - **`pathCost`**: `30`
 - **`fillPercent`**: `0.30`
@@ -172,13 +173,22 @@ Defined in `Defs/ThingDefs_Buildings/Buildings_CHBasin.xml`, inheriting from
 - **`tickerType`**: `Rare` (or `Normal` if glower/power checks require tick;
   prefer `Rare` + event-driven updates where possible; see Sec. 5.3)
 - **`designationCategory`**: `Production`
+- **`minifiedDef`**: `MinifiedThing`
+- **`thingCategories`**:
+  - `<li>BuildingsProduction</li>`
 - **`researchPrerequisites`**:
-  - `<li>CHB_Res_CompactHydroponicBasin</li>`
+  - `<li>CHB_Res_Basin</li>`
+- **`costList`**:
+  - `Steel`: `100`
+  - `ComponentIndustrial`: `5`
+  - `ComponentSpacer`: `1`
 - **`statBases`**:
   - `WorkToBuild`: `120`
-  - `MaxHitPoints`: `100` (see Sec. 8 for balance confirmation)
+  - `MaxHitPoints`: `100`
   - `Flammability`: `0.5`
+  - `Mass`: `25`
 - **`building`**:
+  - `uninstallWork`: `120`
   - `constructionSkillPrerequisite`: `4`
   - `fertility`: `2.8` (matches vanilla Hydroponics Basin baseline)
   - `sowTag`: `Hydroponic`
@@ -190,7 +200,6 @@ Defined in `Defs/ThingDefs_Buildings/Buildings_CHBasin.xml`, inheriting from
   - `CompProperties_Power`:
     - `compClass`: `CompPowerTrader`
     - `basePowerConsumption`: `50`
-    - `transmitsPower`: `true` (enables power-grid linking between basins)
   - `CompProperties_Breakdownable`
   - `CompactHydroponicBasin.CompProperties_BuiltInSunLamp`:
     - `extraPowerConsumption`: `2900`
@@ -323,11 +332,8 @@ Subclass `Building_PlantGrower`:
        - If all planted crops are `HarvestableNow`: display
          `CHBasin_Inspect_EtaReady`.
        - For each non-harvestable plant, compute remaining growth
-         `rem = Mathf.Max(0f, plant.def.plant.harvestMinGrowth - plant.Growth)`
-         (or `1.0f - plant.Growth` for full `100%` maturity; use `1.0f` for
-         maximum yield consistency, or `harvestMinGrowth` if matching
-         harvestable threshold—target `1.0f` unless `harvestMinGrowth` is
-         explicitly desired; see Sec. 8).
+         `rem = Mathf.Max(0f, 1.0f - plant.Growth)` targeting `100%` maturity
+         (maximum yield).
        - Using `plant.GrowthRate` (ticks per day factor; 1 RimWorld day =
          `60,000` ticks, active daylight growth fraction `0.55f` per day due
          to `Plant.Resting` night window):
@@ -439,9 +445,8 @@ allocations and zero reflection.
        - If `!BasinResearchState.Current.AdvancedCultivationUnlocked`: allow
          only plants with `sowTags.Contains("Hydroponic")`.
        - If `BasinResearchState.Current.AdvancedCultivationUnlocked`: allow any
-         plant with `plant.Sowable` (non-wild, player-plantable crops such as
-         `"Ground"` / `"Hydroponic"` plants; see Sec. 8 for tree/fungus edge
-         cases).
+         plant with `plant.Sowable` (all player-plantable crops, including soil
+         crops, trees, and fungi).
 
 ---
 
@@ -457,8 +462,12 @@ allocations and zero reflection.
      - Remaining work on already-planted crops adjusts to the new work
        multiplier; already-grown crops yield the upgraded harvest amount.
 3. **Deconstruction / Minification**:
-   - If the building is deconstructed or destroyed, any `Plant` instances on
-     its 4 cells follow standard `Building_PlantGrower.DeSpawn` behavior.
+   - If the building is deconstructed, minified (uninstalled), or destroyed,
+     any `Plant` instances on its 4 cells follow standard
+     `Building_PlantGrower.DeSpawn` behavior.
+   - When minified and reinstalled, `sunLampEnabled` and the configured
+     `plantDefToGrow` persist, and `CompBuiltInSunLamp.PostSpawnSetup`
+     re-synchronizes power consumption and glower state.
 4. **Performance & Thread Safety**:
    - No `System.Reflection` in any tick, render, or patch body.
    - All hot-path lookups are $O(1)$ (`Map.edificeGrid` + volatile snapshot).
@@ -508,21 +517,13 @@ pure domain logic decoupled from Unity runtime types:
 
 ---
 
-# 8. Open Design Decisions
+# 8. Confirmed Design Decisions
 
 1. **Material Construction Cost (`costList`)**:
-   - `requirements.md` specifies `WorkToBuild = 120` and Construction skill `4`
-     but omits material costs. Default proposal: match vanilla Hydroponics
-     Basin (`100 Steel`, `1 Component`) unless adjusted for `2x2` balance.
-2. **Semantics of "Linkable"**:
-   - This spec implements power-grid linking (`transmitsPower = true`) and
-     multi-selection command propagation. Confirm whether adjacent basins
-     should also auto-sync crop selection or Sun Lamp state across adjacent
-     basins.
-3. **Scope of "Non-Hydroponic Plants" (`Advanced Cultivation`)**:
-   - Confirm whether `Advanced Cultivation` should permit all `Sowable`
-     soil crops (`"Ground"`), and whether trees (`IsTree`) or dark-loving
-     fungi (`Nutrifungus`) should be included or excluded.
-4. **ETA Target Threshold**:
-   - Confirm whether ETA targets `100%` maturity (`Growth == 1.0`, maximum
-     yield) or `harvestMinGrowth` (earliest harvestable point).
+   - `100 Steel`, `5 ComponentIndustrial` (Components), and `1 ComponentSpacer`
+     (Advanced Component).
+2. **Scope of "Non-Hydroponic Plants" (`Advanced Cultivation`)**:
+   - Permit all `plant.Sowable` plants, including soil crops, trees
+     (`IsTree`), and fungi (`Nutrifungus`).
+3. **ETA Target Threshold**:
+   - Target `100%` maturity (`Growth == 1.0f`, maximum yield).

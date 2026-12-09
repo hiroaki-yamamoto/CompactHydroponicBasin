@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <ResearchProjectDef>
+    <defName>CHB_Res_Basin</defName>
+    <label>Compact Hydroponic Basin</label>
+    <description>Unlocks construction of the Compact Hydroponic Basin, a 2x2 hydroponic unit hosting four crops with researchable upgrades.</description>
+    <baseCost>300</baseCost>
+    <techLevel>Industrial</techLevel>
+    <tab>CHB_ResearchTab</tab>
+    <prerequisites>
+      <li>Hydroponics</li>
+    </prerequisites>
+    <researchViewX>0.00</researchViewX>
+    <researchViewY>1.50</researchViewY>
+  </ResearchProjectDef>
+
+  <ResearchProjectDef>
+    <defName>CHB_Res_SunLamp</defName>
+    <label>Built-in Sun Lamp</label>
+    <description>Unlocks the Built-in Sun Lamp toggle on Compact Hydroponic Basins, providing 100% light indoors at an extra 2,900 W power draw.</description>
+    <baseCost>500</baseCost>
+    <techLevel>Industrial</techLevel>
+    <tab>CHB_ResearchTab</tab>
+    <prerequisites>
+      <li>CHB_Res_Basin</li>
+    </prerequisites>
+    <researchViewX>1.00</researchViewX>
+    <researchViewY>0.50</researchViewY>
+  </ResearchProjectDef>
+
+  <ResearchProjectDef>
+    <defName>CHB_Res_AdvCult</defName>
+    <label>Advanced Cultivation</label>
+    <description>Adapts Compact Hydroponic Basins to cultivate all sowable plants, including soil crops, trees, and fungi.</description>
+    <baseCost>800</baseCost>
+    <techLevel>Industrial</techLevel>
+    <tab>CHB_ResearchTab</tab>
+    <prerequisites>
+      <li>CHB_Res_SunLamp</li>
+    </prerequisites>
+    <researchViewX>2.00</researchViewX>
+    <researchViewY>0.50</researchViewY>
+  </ResearchProjectDef>
+
+  <ResearchProjectDef>
+    <defName>CHB_Res_Densify1</defName>
+    <label>Densify 1</label>
+    <description>Applies tier 1 cultivation densification to Compact Hydroponic Basins: Fertility x140%, Harvest Yield x200%, Cultivation and Harvest Work x200%.</description>
+    <baseCost>1000</baseCost>
+    <techLevel>Industrial</techLevel>
+    <tab>CHB_ResearchTab</tab>
+    <prerequisites>
+      <li>CHB_Res_Basin</li>
+    </prerequisites>
+    <researchViewX>1.00</researchViewX>
+    <researchViewY>2.50</researchViewY>
+  </ResearchProjectDef>
+
+  <ResearchProjectDef>
+    <defName>CHB_Res_Densify2</defName>
+    <label>Densify 2</label>
+    <description>Applies tier 2 cultivation densification to Compact Hydroponic Basins: Fertility x140%, Harvest Yield x200%, Cultivation and Harvest Work x200% (multiplicative).</description>
+    <baseCost>1000</baseCost>
+    <techLevel>Industrial</techLevel>
+    <tab>CHB_ResearchTab</tab>
+    <prerequisites>
+      <li>CHB_Res_Densify1</li>
+    </prerequisites>
+    <researchViewX>2.00</researchViewX>
+    <researchViewY>2.50</researchViewY>
+  </ResearchProjectDef>
+
+  <ResearchProjectDef>
+    <defName>CHB_Res_Densify3</defName>
+    <label>Densify 3</label>
+    <description>Applies tier 3 cultivation densification to Compact Hydroponic Basins: Fertility x140%, Harvest Yield x200%, Cultivation and Harvest Work x200% (multiplicative).</description>
+    <baseCost>1000</baseCost>
+    <techLevel>Industrial</techLevel>
+    <tab>CHB_ResearchTab</tab>
+    <prerequisites>
+      <li>CHB_Res_Densify2</li>
+    </prerequisites>
+    <researchViewX>3.00</researchViewX>
+    <researchViewY>2.50</researchViewY>
+  </ResearchProjectDef>
+
+  <ResearchProjectDef>
+    <defName>CHB_Res_Densify4</defName>
+    <label>Densify 4</label>
+    <description>Applies tier 4 cultivation densification to Compact Hydroponic Basins: Fertility x140%, Harvest Yield x200%, Cultivation and Harvest Work x200% (multiplicative).</description>
+    <baseCost>1000</baseCost>
+    <techLevel>Industrial</techLevel>
+    <tab>CHB_ResearchTab</tab>
+    <prerequisites>
+      <li>CHB_Res_Densify3</li>
+    </prerequisites>
+    <researchViewX>4.00</researchViewX>
+    <researchViewY>2.50</researchViewY>
+  </ResearchProjectDef>
+
+  <ResearchProjectDef>
+    <defName>CHB_Res_Densify5</defName>
+    <label>Densify 5</label>
+    <description>Applies tier 5 cultivation densification to Compact Hydroponic Basins: Fertility x140%, Harvest Yield x200%, Cultivation and Harvest Work x200% (multiplicative).</description>
+    <baseCost>1000</baseCost>
+    <techLevel>Industrial</techLevel>
+    <tab>CHB_ResearchTab</tab>
+    <prerequisites>
+      <li>CHB_Res_Densify4</li>
+    </prerequisites>
+    <researchViewX>5.00</researchViewX>
+    <researchViewY>2.50</researchViewY>
+  </ResearchProjectDef>
+</Defs>

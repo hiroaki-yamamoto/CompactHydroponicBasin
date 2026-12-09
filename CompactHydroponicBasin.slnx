@@ -1,3 +1,4 @@
 <Solution>
   <Project Path="CompactHydroponicBasin/CompactHydroponicBasin.csproj" />
+  <Project Path="CompactHydroponicBasin.Tests/CompactHydroponicBasin.Tests.csproj" />
 </Solution>
