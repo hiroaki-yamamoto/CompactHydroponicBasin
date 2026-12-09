@@ -3,7 +3,7 @@ using Verse;
 namespace CompactHydroponicBasin;
 
 /// <summary>
-/// Provides fast $O(1)$ spatial lookups for Compact Hydroponic Basins.
+/// Provides fast O(1) spatial lookups for Compact Hydroponic Basins.
 /// </summary>
 public static class BasinLookup
 {
@@ -34,6 +34,11 @@ public static class BasinLookup
   /// <returns><c>true</c> if an active lit sun lamp covers the cell.</returns>
   public static bool IsSunLampLitAt(Map? map, IntVec3 cell)
   {
+    if (!BasinResearchState.Current.SunLampUnlocked)
+    {
+      return false;
+    }
+
     Building_CompactHydroponicBasin? basin = GetBasinAt(map, cell);
     return basin?.SunLampComp is { IsLampLit: true };
   }

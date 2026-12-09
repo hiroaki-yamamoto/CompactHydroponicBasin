@@ -37,5 +37,5 @@ public sealed class Command_BuiltInSunLamp : Command_Toggle
   }
 
   /// <inheritdoc />
-  public override bool Visible => owner.parent.Spawned;
+  public override bool Visible => owner.parent?.Spawned ?? false;
 }

@@ -13,23 +13,26 @@ namespace CompactHydroponicBasin.Patches;
 public static class Patch_PlantWork
 {
   /// <summary>
-  /// Divides work done per tick by the active Densify work multiplier.
+  /// Multiplies work done per tick by the exact reciprocal of the active
+  /// Densify work multiplier.
   /// </summary>
   /// <param name="plant">Target plant being worked on.</param>
   /// <param name="__result">Work progress per tick.</param>
   [HarmonyPostfix]
   public static void Postfix(Plant plant, ref float __result)
   {
-    if (plant == null || !plant.Spawned || __result <= 0f)
+    BasinResearchSnapshot research = BasinResearchState.Current;
+    if (research.DensifyCount == 0
+        || __result <= 0f
+        || plant == null
+        || !plant.Spawned)
     {
       return;
     }
 
-    float mult = BasinResearchState.Current.YieldAndWorkMultiplier;
-    if (mult > 1f
-        && BasinLookup.GetBasinAt(plant.Map, plant.Position) != null)
+    if (BasinLookup.GetBasinAt(plant.Map, plant.Position) != null)
     {
-      __result /= mult;
+      __result *= research.InverseYieldAndWorkMultiplier;
     }
   }
 }

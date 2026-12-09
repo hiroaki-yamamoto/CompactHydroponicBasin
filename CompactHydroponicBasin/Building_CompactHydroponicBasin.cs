@@ -1,6 +1,5 @@
-using System.Collections.Generic;
+using System.Runtime.InteropServices;
 using System.Text;
-using System.Threading;
 using RimWorld;
 using Verse;
 
@@ -12,8 +11,6 @@ namespace CompactHydroponicBasin;
 /// </summary>
 public class Building_CompactHydroponicBasin : Building_PlantGrower
 {
-  private readonly List<PlantGrowthSample> inspectSamples =
-    new(BasinConstants.BasinCellCount);
   private CompBuiltInSunLamp? sunLampComp;
 
   /// <summary>
@@ -49,7 +46,7 @@ public class Building_CompactHydroponicBasin : Building_PlantGrower
   /// <inheritdoc />
   public override string GetInspectString()
   {
-    StringBuilder sb = new();
+    StringBuilder sb = new(256);
     string baseText = base.GetInspectString();
     if (!string.IsNullOrWhiteSpace(baseText))
     {
@@ -70,10 +67,18 @@ public class Building_CompactHydroponicBasin : Building_PlantGrower
         BasinMath.FormatFertilityPercent(research.FertilityMultiplier))
         .ToString());
 
-    CollectPlantSamples(inspectSamples);
+    Span<PlantGrowthSample> stackSamples =
+      stackalloc PlantGrowthSample[BasinConstants.BasinCellCount];
+    int sampleCount = CollectPlantSamples(
+      stackSamples,
+      out List<PlantGrowthSample>? overflowSamples);
+    ReadOnlySpan<PlantGrowthSample> samples = overflowSamples != null
+      ? CollectionsMarshal.AsSpan(overflowSamples)
+      : stackSamples[..sampleCount];
+
     float configuredYield = selectedPlant?.plant?.harvestYield ?? 0f;
     int expectedYield = BasinMath.ComputeExpectedHarvestYield(
-      inspectSamples,
+      samples,
       configuredYield,
       BasinConstants.BasinCellCount,
       research.YieldAndWorkMultiplier);
@@ -82,7 +87,7 @@ public class Building_CompactHydroponicBasin : Building_PlantGrower
       "CHBasin_Inspect_ExpectedYield".Translate(expectedYield).ToString());
 
     BasinEtaStatus etaStatus = BasinMath.ComputeHarvestEtaTicks(
-      inspectSamples,
+      samples,
       out int remainingTicks);
     string etaText = FormatEtaText(etaStatus, remainingTicks);
     sb.Append("CHBasin_Inspect_Eta".Translate(etaText).ToString());
@@ -90,14 +95,17 @@ public class Building_CompactHydroponicBasin : Building_PlantGrower
     return sb.ToString();
   }
 
-  private void CollectPlantSamples(List<PlantGrowthSample> buffer)
+  private int CollectPlantSamples(
+    Span<PlantGrowthSample> stackBuffer,
+    out List<PlantGrowthSample>? overflowBuffer)
   {
-    buffer.Clear();
+    overflowBuffer = null;
     if (!Spawned)
     {
-      return;
+      return 0;
     }
 
+    int count = 0;
     foreach (Plant plant in PlantsOnMe)
     {
       if (plant == null || plant.Destroyed)
@@ -105,14 +113,35 @@ public class Building_CompactHydroponicBasin : Building_PlantGrower
         continue;
       }
 
-      buffer.Add(new PlantGrowthSample(
+      var sample = new PlantGrowthSample(
         IsHarvestableNow: plant.HarvestableNow,
         Growth: plant.Growth,
         GrowthRate: plant.GrowthRate,
         GrowDays: plant.def.plant.growDays,
         CurrentScaledYield: plant.YieldNow(),
-        FullMatureBaseYield: plant.def.plant.harvestYield));
+        FullMatureBaseYield: plant.def.plant.harvestYield);
+
+      if (overflowBuffer != null)
+      {
+        overflowBuffer.Add(sample);
+      }
+      else if (count < stackBuffer.Length)
+      {
+        stackBuffer[count++] = sample;
+      }
+      else
+      {
+        overflowBuffer = new List<PlantGrowthSample>(stackBuffer.Length + 4);
+        for (int i = 0; i < count; i++)
+        {
+          overflowBuffer.Add(stackBuffer[i]);
+        }
+
+        overflowBuffer.Add(sample);
+      }
     }
+
+    return overflowBuffer?.Count ?? count;
   }
 
   private static string FormatEtaText(

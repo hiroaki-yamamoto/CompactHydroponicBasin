@@ -19,7 +19,8 @@ public static class Patch_PowerTrader
           SunLampComp: { SunLampEnabled: true } lamp,
         })
     {
-      __instance.PowerOutput = -lamp.CurrentPowerConsumption;
+      __instance.PowerOutput = -lamp.ComputePowerConsumption(
+        __instance.Props.PowerConsumption);
     }
   }
 }

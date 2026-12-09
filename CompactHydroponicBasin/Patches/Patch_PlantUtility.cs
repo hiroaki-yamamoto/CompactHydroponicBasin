@@ -21,13 +21,14 @@ public static class Patch_PlantUtility
   [HarmonyPostfix]
   public static void Postfix(ThingDef plantDef, object obj, ref bool __result)
   {
-    if (__result || obj is not Building_CompactHydroponicBasin)
+    if (__result
+        || !BasinResearchState.Current.AdvancedCultivationUnlocked
+        || obj is not Building_CompactHydroponicBasin)
     {
       return;
     }
 
-    if (plantDef?.plant is { Sowable: true }
-        && BasinResearchState.Current.AdvancedCultivationUnlocked)
+    if (plantDef?.plant is { Sowable: true })
     {
       __result = true;
     }

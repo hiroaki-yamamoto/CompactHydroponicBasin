@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+using System.Collections.Concurrent;
 using RimWorld;
 using UnityEngine;
 using Verse;
@@ -11,10 +11,12 @@ namespace CompactHydroponicBasin;
 /// </summary>
 public sealed class CompBuiltInSunLamp : ThingComp
 {
+  private static readonly ConcurrentDictionary<string, Texture2D> IconCache =
+    new(StringComparer.Ordinal);
+
   private bool sunLampEnabled;
   private CompPowerTrader? powerComp;
   private CompGlower? glowerComp;
-  private Texture2D? cachedIcon;
 
   /// <summary>Gets the typed component properties.</summary>
   public CompProperties_BuiltInSunLamp Props =>
@@ -25,7 +27,7 @@ public sealed class CompBuiltInSunLamp : ThingComp
   /// required research has been completed.
   /// </summary>
   public bool SunLampEnabled => BasinMath.ComputeEffectiveSunLampEnabled(
-    sunLampEnabled,
+    Volatile.Read(ref sunLampEnabled),
     BasinResearchState.Current.SunLampUnlocked);
 
   /// <summary>
@@ -33,7 +35,7 @@ public sealed class CompBuiltInSunLamp : ThingComp
   /// and connected to live power).
   /// </summary>
   public bool IsLampLit =>
-    SunLampEnabled && powerComp is { PowerOn: true };
+    SunLampEnabled && ResolvePowerComp() is { PowerOn: true };
 
   /// <summary>
   /// Gets the total power consumption in watts for the current lamp state.
@@ -42,30 +44,44 @@ public sealed class CompBuiltInSunLamp : ThingComp
   {
     get
     {
-      float basePower = powerComp != null
-        ? powerComp.Props.PowerConsumption
+      CompPowerTrader? power = ResolvePowerComp();
+      float basePower = power != null
+        ? power.Props.PowerConsumption
         : BasinConstants.BasePowerConsumptionWatts;
-      return BasinMath.ComputeBasinPowerConsumption(
-        basePower,
-        Props.extraPowerConsumption,
-        sunLampEnabled,
-        BasinResearchState.Current.SunLampUnlocked);
+      return ComputePowerConsumption(basePower);
     }
+  }
+
+  /// <summary>
+  /// Computes total power consumption in watts for a given standby power
+  /// draw.
+  /// </summary>
+  /// <param name="basePowerWatts">Standby basin power draw in watts.</param>
+  /// <returns>Total power draw in watts.</returns>
+  public float ComputePowerConsumption(float basePowerWatts)
+  {
+    return BasinMath.ComputeBasinPowerConsumption(
+      basePowerWatts,
+      Props.extraPowerConsumption,
+      Volatile.Read(ref sunLampEnabled),
+      BasinResearchState.Current.SunLampUnlocked);
   }
 
   /// <inheritdoc />
   public override void PostExposeData()
   {
     base.PostExposeData();
-    Scribe_Values.Look(ref sunLampEnabled, "sunLampEnabled", false);
+    bool enabled = Volatile.Read(ref sunLampEnabled);
+    Scribe_Values.Look(ref enabled, "sunLampEnabled", false);
+    Volatile.Write(ref sunLampEnabled, enabled);
   }
 
   /// <inheritdoc />
   public override void PostSpawnSetup(bool respawningAfterLoad)
   {
     base.PostSpawnSetup(respawningAfterLoad);
-    powerComp = parent.GetComp<CompPowerTrader>();
-    glowerComp = parent.GetComp<CompGlower>();
+    Volatile.Write(ref powerComp, parent.GetComp<CompPowerTrader>());
+    Volatile.Write(ref glowerComp, parent.GetComp<CompGlower>());
     SyncPowerAndGlow();
   }
 
@@ -97,13 +113,7 @@ public sealed class CompBuiltInSunLamp : ThingComp
     bool next = BasinMath.ComputeNextSunLampEnabled(
       enabled,
       BasinResearchState.Current.SunLampUnlocked);
-    if (sunLampEnabled == next)
-    {
-      SyncPowerAndGlow();
-      return;
-    }
-
-    sunLampEnabled = next;
+    Volatile.Write(ref sunLampEnabled, next);
     SyncPowerAndGlow();
   }
 
@@ -112,9 +122,11 @@ public sealed class CompBuiltInSunLamp : ThingComp
   /// </summary>
   public void SyncPowerAndGlow()
   {
-    if (powerComp != null)
+    CompPowerTrader? power = ResolvePowerComp();
+    if (power != null)
     {
-      powerComp.PowerOutput = -CurrentPowerConsumption;
+      power.PowerOutput = -ComputePowerConsumption(
+        power.Props.PowerConsumption);
     }
 
     UpdateGlowState();
@@ -125,7 +137,9 @@ public sealed class CompBuiltInSunLamp : ThingComp
   {
     bool unlocked = BasinResearchState.Current.SunLampUnlocked;
     string desc = "CHBasin_SunLamp_Desc".Translate();
-    string lockedReason = "CHBasin_SunLamp_LockedReason".Translate();
+    string? lockedReason = unlocked
+      ? null
+      : "CHBasin_SunLamp_LockedReason".Translate().ToString();
 
     var command = new Command_BuiltInSunLamp(this)
     {
@@ -135,7 +149,7 @@ public sealed class CompBuiltInSunLamp : ThingComp
         : string.Concat(desc, "\n\n", lockedReason),
       icon = ResolveIcon(),
       defaultIconColor = unlocked ? Color.white : Color.gray,
-      isActive = () => unlocked && SunLampEnabled,
+      isActive = () => SunLampEnabled,
       toggleAction = () => ApplyToggleToSelected(this),
     };
 
@@ -147,21 +161,67 @@ public sealed class CompBuiltInSunLamp : ThingComp
     yield return command;
   }
 
-  private Texture2D? ResolveIcon()
+  private CompPowerTrader? ResolvePowerComp()
   {
-    if (cachedIcon == null && !string.IsNullOrEmpty(Props.iconPath))
+    CompPowerTrader? cached = Volatile.Read(ref powerComp);
+    if (cached != null || parent == null)
     {
-      cachedIcon = ContentFinder<Texture2D>.Get(Props.iconPath, false);
+      return cached;
     }
 
-    return cachedIcon;
+    CompPowerTrader? resolved = parent.GetComp<CompPowerTrader>();
+    if (resolved != null)
+    {
+      Interlocked.CompareExchange(ref powerComp, resolved, null);
+    }
+
+    return Volatile.Read(ref powerComp);
+  }
+
+  private CompGlower? ResolveGlowerComp()
+  {
+    CompGlower? cached = Volatile.Read(ref glowerComp);
+    if (cached != null || parent == null)
+    {
+      return cached;
+    }
+
+    CompGlower? resolved = parent.GetComp<CompGlower>();
+    if (resolved != null)
+    {
+      Interlocked.CompareExchange(ref glowerComp, resolved, null);
+    }
+
+    return Volatile.Read(ref glowerComp);
+  }
+
+  private Texture2D? ResolveIcon()
+  {
+    string iconPath = Props.iconPath;
+    if (string.IsNullOrEmpty(iconPath))
+    {
+      return null;
+    }
+
+    if (IconCache.TryGetValue(iconPath, out Texture2D? cached))
+    {
+      return cached;
+    }
+
+    Texture2D? loaded = ContentFinder<Texture2D>.Get(iconPath, false);
+    if (loaded != null)
+    {
+      IconCache.TryAdd(iconPath, loaded);
+    }
+
+    return loaded;
   }
 
   private void UpdateGlowState()
   {
     if (parent != null && parent.Spawned && parent.Map != null)
     {
-      glowerComp?.UpdateLit(parent.Map);
+      ResolveGlowerComp()?.UpdateLit(parent.Map);
     }
   }
 

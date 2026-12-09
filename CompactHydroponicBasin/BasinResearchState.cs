@@ -1,117 +1,82 @@
-using System.Collections.Generic;
-using System.Threading;
+using System.Collections.Immutable;
 using Verse;
 
 namespace CompactHydroponicBasin;
 
 /// <summary>
-/// Immutable snapshot of unlocked research flags and Densify multipliers.
-/// </summary>
-public sealed class BasinResearchSnapshot
-{
-  /// <summary>
-  /// Default initial state with zero Densify tiers unlocked.
-  /// </summary>
-  public static readonly BasinResearchSnapshot Initial = new(
-    densifyCount: 0,
-    sunLampUnlocked: false,
-    advancedCultivationUnlocked: false);
-
-  /// <summary>
-  /// Initializes a new immutable <see cref="BasinResearchSnapshot"/>.
-  /// </summary>
-  /// <param name="densifyCount">Completed Densify tier count (0..5).</param>
-  /// <param name="sunLampUnlocked">
-  /// Whether Built-in Sun Lamp is unlocked.
-  /// </param>
-  /// <param name="advancedCultivationUnlocked">
-  /// Whether Advanced Cultivation is unlocked.
-  /// </param>
-  public BasinResearchSnapshot(
-    int densifyCount,
-    bool sunLampUnlocked,
-    bool advancedCultivationUnlocked)
-  {
-    DensifyCount = Math.Clamp(densifyCount, 0, BasinConstants.MaxDensifyTier);
-    FertilityMultiplier = BasinMath.ComputeFertilityMultiplier(DensifyCount);
-    YieldAndWorkMultiplier =
-      BasinMath.ComputeYieldAndWorkMultiplier(DensifyCount);
-    SunLampUnlocked = sunLampUnlocked;
-    AdvancedCultivationUnlocked = advancedCultivationUnlocked;
-  }
-
-  /// <summary>Number of completed Densify tiers (0..5).</summary>
-  public int DensifyCount { get; }
-
-  /// <summary>Relative fertility multiplier (<c>1.4^n</c>).</summary>
-  public float FertilityMultiplier { get; }
-
-  /// <summary>Yield and work multiplier (<c>2^n</c>).</summary>
-  public float YieldAndWorkMultiplier { get; }
-
-  /// <summary>Whether Built-in Sun Lamp research is finished.</summary>
-  public bool SunLampUnlocked { get; }
-
-  /// <summary>Whether Advanced Cultivation research is finished.</summary>
-  public bool AdvancedCultivationUnlocked { get; }
-}
-
-/// <summary>
-/// Thread-safe, lock-free cache of Compact Hydroponic Basin research state.
+/// Thread-safe, lock-free cache of Compact Hydroponic Basin research state
+/// and resolved Def references.
 /// </summary>
 public static class BasinResearchState
 {
   private static BasinResearchSnapshot current = BasinResearchSnapshot.Initial;
 
   /// <summary>
-  /// Gets the current immutable research snapshot in $O(1)$ time.
+  /// Gets the current immutable research snapshot in constant time.
   /// </summary>
   public static BasinResearchSnapshot Current => Volatile.Read(ref current);
+
+  /// <summary>
+  /// Atomically publishes a new immutable research snapshot.
+  /// </summary>
+  /// <param name="next">Snapshot to publish.</param>
+  /// <returns>
+  /// <c>true</c> if <see cref="BasinResearchSnapshot.SunLampUnlocked"/>
+  /// changed relative to the previous snapshot; otherwise <c>false</c>.
+  /// </returns>
+  public static bool Publish(BasinResearchSnapshot next)
+  {
+    ArgumentNullException.ThrowIfNull(next);
+    BasinResearchSnapshot previous = Interlocked.Exchange(ref current, next);
+    return previous.SunLampUnlocked != next.SunLampUnlocked;
+  }
 
   /// <summary>
   /// Recomputes the research snapshot from <see cref="DefDatabase{T}"/> and
   /// atomically publishes it.
   /// </summary>
-  public static void Refresh()
+  /// <returns>
+  /// <c>true</c> if <see cref="BasinResearchSnapshot.SunLampUnlocked"/>
+  /// changed relative to the previous snapshot; otherwise <c>false</c>.
+  /// </returns>
+  public static bool Refresh()
   {
     if (!CurrentGameHasResearchManager())
     {
-      Reset();
-      return;
+      return Reset();
     }
 
     int densify = 0;
-    string[] tierNames = BasinConstants.DensifyResearchDefNames;
+    ImmutableArray<string> tierNames = BasinConstants.DensifyResearchDefNames;
     for (int i = 0; i < tierNames.Length; i++)
     {
-      ResearchProjectDef? proj =
-        DefDatabase<ResearchProjectDef>.GetNamedSilentFail(tierNames[i]);
+      ResearchProjectDef? proj = DefCache.ResolveDensifyDef(i, tierNames[i]);
       if (proj is { IsFinished: true })
       {
         densify++;
       }
     }
 
-    ResearchProjectDef? sunLamp =
-      DefDatabase<ResearchProjectDef>.GetNamedSilentFail(
-        BasinConstants.ResearchSunLampDefName);
-    ResearchProjectDef? advCult =
-      DefDatabase<ResearchProjectDef>.GetNamedSilentFail(
-        BasinConstants.ResearchAdvCultDefName);
+    ResearchProjectDef? sunLamp = DefCache.ResolveSunLampDef();
+    ResearchProjectDef? advCult = DefCache.ResolveAdvCultDef();
 
     var next = new BasinResearchSnapshot(
       densifyCount: densify,
       sunLampUnlocked: sunLamp is { IsFinished: true },
       advancedCultivationUnlocked: advCult is { IsFinished: true });
-    Volatile.Write(ref current, next);
+    return Publish(next);
   }
 
   /// <summary>
   /// Resets the cached state back to the initial unresearched snapshot.
   /// </summary>
-  public static void Reset()
+  /// <returns>
+  /// <c>true</c> if <see cref="BasinResearchSnapshot.SunLampUnlocked"/>
+  /// changed relative to the previous snapshot; otherwise <c>false</c>.
+  /// </returns>
+  public static bool Reset()
   {
-    Volatile.Write(ref current, BasinResearchSnapshot.Initial);
+    return Publish(BasinResearchSnapshot.Initial);
   }
 
   /// <summary>
@@ -131,8 +96,7 @@ public static class BasinResearchState
       return;
     }
 
-    ThingDef? basinDef = DefDatabase<ThingDef>.GetNamedSilentFail(
-      BasinConstants.BuildingDefName);
+    ThingDef? basinDef = DefCache.ResolveBasinThingDef();
     if (basinDef == null)
     {
       return;
@@ -160,51 +124,78 @@ public static class BasinResearchState
   {
     return Verse.Current.Game != null && Find.ResearchManager != null;
   }
-}
 
-/// <summary>
-/// Synchronizes <see cref="BasinResearchState"/> across game lifecycle events.
-/// </summary>
-public sealed class BasinResearchGameComponent : GameComponent
-{
   /// <summary>
-  /// Initializes the component for the active RimWorld <see cref="Game"/>.
+  /// Lazily caches RimWorld Def references in a nested type so pure runtime
+  /// reads and unit tests never trigger <c>Assembly-CSharp</c> type loading.
   /// </summary>
-  /// <param name="game">Active game instance.</param>
-  public BasinResearchGameComponent(Game game)
+  private static class DefCache
   {
-  }
+    private static readonly ResearchProjectDef?[] DensifyDefs =
+      new ResearchProjectDef?[BasinConstants.DensifyResearchDefNames.Length];
+    private static ResearchProjectDef? sunLampDef;
+    private static ResearchProjectDef? advCultDef;
+    private static ThingDef? basinThingDef;
 
-  /// <inheritdoc />
-  public override void ExposeData()
-  {
-    base.ExposeData();
-    if (Scribe.mode == LoadSaveMode.PostLoadInit)
+    internal static ResearchProjectDef? ResolveDensifyDef(
+      int index,
+      string defName)
     {
-      BasinResearchState.Refresh();
+      return ResolveResearchDef(ref DensifyDefs[index], defName);
     }
-  }
 
-  /// <inheritdoc />
-  public override void FinalizeInit()
-  {
-    base.FinalizeInit();
-    BasinResearchState.Refresh();
-    BasinResearchState.SyncSpawnedBasins();
-  }
+    internal static ResearchProjectDef? ResolveSunLampDef()
+    {
+      return ResolveResearchDef(
+        ref sunLampDef,
+        BasinConstants.ResearchSunLampDefName);
+    }
 
-  /// <inheritdoc />
-  public override void StartedNewGame()
-  {
-    base.StartedNewGame();
-    BasinResearchState.Refresh();
-  }
+    internal static ResearchProjectDef? ResolveAdvCultDef()
+    {
+      return ResolveResearchDef(
+        ref advCultDef,
+        BasinConstants.ResearchAdvCultDefName);
+    }
 
-  /// <inheritdoc />
-  public override void LoadedGame()
-  {
-    base.LoadedGame();
-    BasinResearchState.Refresh();
-    BasinResearchState.SyncSpawnedBasins();
+    internal static ThingDef? ResolveBasinThingDef()
+    {
+      ThingDef? cached = Volatile.Read(ref basinThingDef);
+      if (cached != null)
+      {
+        return cached;
+      }
+
+      ThingDef? resolved = DefDatabase<ThingDef>.GetNamedSilentFail(
+        BasinConstants.BuildingDefName);
+      if (resolved != null)
+      {
+        Interlocked.CompareExchange(ref basinThingDef, resolved, null);
+        return Volatile.Read(ref basinThingDef);
+      }
+
+      return null;
+    }
+
+    private static ResearchProjectDef? ResolveResearchDef(
+      ref ResearchProjectDef? cacheSlot,
+      string defName)
+    {
+      ResearchProjectDef? cached = Volatile.Read(ref cacheSlot);
+      if (cached != null)
+      {
+        return cached;
+      }
+
+      ResearchProjectDef? resolved =
+        DefDatabase<ResearchProjectDef>.GetNamedSilentFail(defName);
+      if (resolved != null)
+      {
+        Interlocked.CompareExchange(ref cacheSlot, resolved, null);
+        return Volatile.Read(ref cacheSlot);
+      }
+
+      return null;
+    }
   }
 }

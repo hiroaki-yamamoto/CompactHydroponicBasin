@@ -26,27 +26,36 @@ public static class Patch_ResearchManager
   }
 
   /// <summary>
-  /// Refreshes cached research state after project completion.
+  /// Refreshes cached research state after project completion and resyncs
+  /// basins if sun lamp unlock state changed.
   /// </summary>
   [HarmonyPostfix]
   [HarmonyPatch(nameof(ResearchManager.FinishProject))]
   public static void FinishProjectPostfix()
   {
-    BasinResearchState.Refresh();
+    if (BasinResearchState.Refresh())
+    {
+      BasinResearchState.SyncSpawnedBasins();
+    }
   }
 
   /// <summary>
-  /// Refreshes cached research state after debug completing all research.
+  /// Refreshes cached research state after debug completing all research and
+  /// resyncs basins if sun lamp unlock state changed.
   /// </summary>
   [HarmonyPostfix]
   [HarmonyPatch(nameof(ResearchManager.DebugSetAllProjectsFinished))]
   public static void DebugSetAllProjectsFinishedPostfix()
   {
-    BasinResearchState.Refresh();
+    if (BasinResearchState.Refresh())
+    {
+      BasinResearchState.SyncSpawnedBasins();
+    }
   }
 
   /// <summary>
-  /// Refreshes cached research state after resetting progress.
+  /// Refreshes cached research state after resetting progress and resyncs
+  /// all spawned basins.
   /// </summary>
   [HarmonyPostfix]
   [HarmonyPatch(nameof(ResearchManager.ResetAllProgress))]

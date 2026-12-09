@@ -13,17 +13,33 @@ public sealed class CompBuiltInSunLampGlower : CompGlower
   /// <inheritdoc />
   public override void PostSpawnSetup(bool respawningAfterLoad)
   {
-    sunLampComp = parent.GetComp<CompBuiltInSunLamp>();
+    Volatile.Write(ref sunLampComp, ResolveSunLampComp());
     base.PostSpawnSetup(respawningAfterLoad);
   }
 
   /// <inheritdoc />
-  protected override bool ShouldBeLitNow
+  protected override bool ShouldBeLitNow =>
+    ResolveSunLampComp() is { IsLampLit: true };
+
+  private CompBuiltInSunLamp? ResolveSunLampComp()
   {
-    get
+    if (parent is Building_CompactHydroponicBasin basin)
     {
-      sunLampComp ??= parent.GetComp<CompBuiltInSunLamp>();
-      return sunLampComp is { IsLampLit: true };
+      return basin.SunLampComp;
     }
+
+    CompBuiltInSunLamp? cached = Volatile.Read(ref sunLampComp);
+    if (cached != null || parent == null)
+    {
+      return cached;
+    }
+
+    CompBuiltInSunLamp? resolved = parent.GetComp<CompBuiltInSunLamp>();
+    if (resolved != null)
+    {
+      Interlocked.CompareExchange(ref sunLampComp, resolved, null);
+    }
+
+    return Volatile.Read(ref sunLampComp);
   }
 }

@@ -20,6 +20,12 @@ public static class Patch_FertilityGrid
   [HarmonyPostfix]
   public static void Postfix(IntVec3 loc, Map ___map, ref float __result)
   {
+    BasinResearchSnapshot research = BasinResearchState.Current;
+    if (research.DensifyCount == 0 && __result > 0f)
+    {
+      return;
+    }
+
     Building_CompactHydroponicBasin? basin =
       BasinLookup.GetBasinAt(___map, loc);
     if (basin != null)
@@ -27,8 +33,7 @@ public static class Patch_FertilityGrid
       float baseFertility = basin.def.fertility > 0f
         ? basin.def.fertility
         : BasinConstants.BaseFertility;
-      __result =
-        baseFertility * BasinResearchState.Current.FertilityMultiplier;
+      __result = baseFertility * research.FertilityMultiplier;
     }
   }
 }

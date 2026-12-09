@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+
 namespace CompactHydroponicBasin;
 
 /// <summary>
@@ -20,8 +22,10 @@ public static class BasinConstants
   /// <summary>ResearchDef name unlocking non-hydroponic plants.</summary>
   public const string ResearchAdvCultDefName = "CHB_Res_AdvCult";
 
-  /// <summary>ResearchDef names for Densify tiers 1 through 5.</summary>
-  public static readonly string[] DensifyResearchDefNames =
+  /// <summary>
+  /// Immutable list of ResearchDef names for Densify tiers 1 through 5.
+  /// </summary>
+  public static readonly ImmutableArray<string> DensifyResearchDefNames =
   [
     "CHB_Res_Densify1",
     "CHB_Res_Densify2",

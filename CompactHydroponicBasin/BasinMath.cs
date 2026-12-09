@@ -21,7 +21,8 @@ public enum BasinEtaStatus
 }
 
 /// <summary>
-/// Captures the growth state of a single living plant for pure ETA/yield math.
+/// Captures the growth state of a single living plant for pure ETA and yield
+/// calculations.
 /// </summary>
 /// <param name="IsHarvestableNow">
 /// Whether the plant can be harvested now.
@@ -44,21 +45,53 @@ public readonly record struct PlantGrowthSample(
   float FullMatureBaseYield);
 
 /// <summary>
-/// Provides pure, thread-safe calculations for Densify scaling, expected
-/// harvest yield, harvest ETA, and multi-select toggle state convergence.
+/// Provides pure, allocation-free, thread-safe calculations for Densify
+/// scaling, expected harvest yield, harvest ETA, and Built-in Sun Lamp state.
 /// </summary>
 public static class BasinMath
 {
+  private static ReadOnlySpan<float> FertilityMultipliers =>
+  [
+    1.0f,
+    1.4f,
+    1.96f,
+    2.744f,
+    3.8416f,
+    5.37824f,
+  ];
+
+  private static ReadOnlySpan<float> InverseYieldAndWorkMultipliers =>
+  [
+    1.0f,
+    0.5f,
+    0.25f,
+    0.125f,
+    0.0625f,
+    0.03125f,
+  ];
+
   /// <summary>
   /// Computes the cumulative fertility multiplier relative to the initial
-  /// state.
+  /// state in constant time via a precomputed lookup table.
   /// </summary>
   /// <param name="densifyCount">Completed Densify tier count (0..5).</param>
   /// <returns>Relative fertility multiplier (1.00 to 5.37824).</returns>
   public static float ComputeFertilityMultiplier(int densifyCount)
   {
     int clamped = Math.Clamp(densifyCount, 0, BasinConstants.MaxDensifyTier);
-    return MathF.Pow(BasinConstants.FertilityFactorPerTier, clamped);
+    return FertilityMultipliers[clamped];
+  }
+
+  /// <summary>
+  /// Computes the exact integer cumulative harvest yield and plant work
+  /// multiplier (<c>2^n</c>) in constant time.
+  /// </summary>
+  /// <param name="densifyCount">Completed Densify tier count (0..5).</param>
+  /// <returns>Integer multiplier (1, 2, 4, 8, 16, or 32).</returns>
+  public static int ComputeYieldAndWorkMultiplierInt(int densifyCount)
+  {
+    int clamped = Math.Clamp(densifyCount, 0, BasinConstants.MaxDensifyTier);
+    return 1 << clamped;
   }
 
   /// <summary>
@@ -68,8 +101,37 @@ public static class BasinMath
   /// <returns>Yield and work multiplier (1, 2, 4, 8, 16, or 32).</returns>
   public static float ComputeYieldAndWorkMultiplier(int densifyCount)
   {
+    return ComputeYieldAndWorkMultiplierInt(densifyCount);
+  }
+
+  /// <summary>
+  /// Computes the exact binary floating-point reciprocal of the Densify work
+  /// multiplier (<c>2^-n</c>) so hot-path work scaling uses multiplication.
+  /// </summary>
+  /// <param name="densifyCount">Completed Densify tier count (0..5).</param>
+  /// <returns>Reciprocal multiplier (1.0 down to 0.03125).</returns>
+  public static float ComputeInverseYieldAndWorkMultiplier(int densifyCount)
+  {
     int clamped = Math.Clamp(densifyCount, 0, BasinConstants.MaxDensifyTier);
-    return MathF.Pow(BasinConstants.YieldAndWorkFactorPerTier, clamped);
+    return InverseYieldAndWorkMultipliers[clamped];
+  }
+
+  /// <summary>
+  /// Scales a positive base integer harvest yield by an integer Densify
+  /// multiplier without floating-point rounding or 32-bit overflow.
+  /// </summary>
+  /// <param name="baseYield">Unscaled harvest yield.</param>
+  /// <param name="yieldMultiplier">Integer Densify multiplier.</param>
+  /// <returns>Scaled harvest yield clamped to [0, int.MaxValue].</returns>
+  public static int ScaleHarvestYield(int baseYield, int yieldMultiplier)
+  {
+    if (baseYield <= 0 || yieldMultiplier <= 0)
+    {
+      return 0;
+    }
+
+    long scaled = (long)baseYield * yieldMultiplier;
+    return scaled >= int.MaxValue ? int.MaxValue : (int)scaled;
   }
 
   /// <summary>
@@ -77,7 +139,7 @@ public static class BasinMath
   /// decimal places (e.g., <c>100.00%</c> or <c>537.82%</c>).
   /// </summary>
   /// <param name="fertilityMultiplier">Relative fertility multiplier.</param>
-  /// <returns>Formatted percentage string without trailing unit bug.</returns>
+  /// <returns>Formatted percentage string including the trailing %.</returns>
   public static string FormatFertilityPercent(float fertilityMultiplier)
   {
     float percent = fertilityMultiplier * 100f;
@@ -93,33 +155,37 @@ public static class BasinMath
   /// Living plants currently growing on the basin.
   /// </param>
   /// <param name="configuredYield">
-  /// Base harvest yield of selected plant.
+  /// Base harvest yield of the configured plant when no crops are sown.
   /// </param>
   /// <param name="basinCellCount">
-  /// Total cell count (4 for 2x2).
+  /// Total cell count (4 for a 2x2 basin).
   /// </param>
   /// <param name="yieldMultiplier">Active Densify yield multiplier.</param>
   /// <returns>Expected total harvest yield across the basin.</returns>
   public static int ComputeExpectedHarvestYield(
-    IReadOnlyList<PlantGrowthSample> plants,
+    ReadOnlySpan<PlantGrowthSample> plants,
     float configuredYield,
     int basinCellCount,
     float yieldMultiplier)
   {
-    if (plants.Count == 0)
+    if (yieldMultiplier <= 0f)
+    {
+      return 0;
+    }
+
+    if (plants.IsEmpty)
     {
       if (configuredYield <= 0f || basinCellCount <= 0)
       {
         return 0;
       }
 
-      return (int)MathF.Round(
-        configuredYield * basinCellCount * yieldMultiplier,
-        MidpointRounding.AwayFromZero);
+      return RoundClampedNonNegative(
+        (double)configuredYield * basinCellCount * yieldMultiplier);
     }
 
-    int total = 0;
-    for (int i = 0; i < plants.Count; i++)
+    long total = 0;
+    for (int i = 0; i < plants.Length; i++)
     {
       PlantGrowthSample p = plants[i];
       if (p.IsHarvestableNow)
@@ -128,13 +194,12 @@ public static class BasinMath
       }
       else if (p.FullMatureBaseYield > 0f)
       {
-        total += (int)MathF.Round(
-          p.FullMatureBaseYield * yieldMultiplier,
-          MidpointRounding.AwayFromZero);
+        total += RoundClampedNonNegative(
+          (double)p.FullMatureBaseYield * yieldMultiplier);
       }
     }
 
-    return total;
+    return total >= int.MaxValue ? int.MaxValue : (int)total;
   }
 
   /// <summary>
@@ -145,17 +210,17 @@ public static class BasinMath
   /// Living plants currently growing on the basin.
   /// </param>
   /// <param name="remainingTicks">
-  /// Output remaining ticks when growing.
+  /// Output remaining ticks when <see cref="BasinEtaStatus.Growing"/>.
   /// </param>
   /// <returns>
   /// The overall <see cref="BasinEtaStatus"/> for the basin.
   /// </returns>
   public static BasinEtaStatus ComputeHarvestEtaTicks(
-    IReadOnlyList<PlantGrowthSample> plants,
+    ReadOnlySpan<PlantGrowthSample> plants,
     out int remainingTicks)
   {
     remainingTicks = 0;
-    if (plants.Count == 0)
+    if (plants.IsEmpty)
     {
       return BasinEtaStatus.None;
     }
@@ -163,7 +228,7 @@ public static class BasinMath
     bool allHarvestable = true;
     int maxTicks = 0;
 
-    for (int i = 0; i < plants.Count; i++)
+    for (int i = 0; i < plants.Length; i++)
     {
       PlantGrowthSample p = plants[i];
       if (p.IsHarvestableNow)
@@ -178,18 +243,17 @@ public static class BasinMath
         return BasinEtaStatus.Paused;
       }
 
-      float remainingGrowth = MathF.Max(0f, 1.0f - p.Growth);
-      if (remainingGrowth <= 0f || p.GrowDays <= 0f)
+      double remainingGrowth = Math.Max(0.0, 1.0 - p.Growth);
+      if (remainingGrowth <= 0.0 || p.GrowDays <= 0f)
       {
         continue;
       }
 
-      float effectiveRate =
-        p.GrowthRate * BasinConstants.ActiveDaylightFraction;
-      float remainingDays = remainingGrowth * p.GrowDays / effectiveRate;
-      int ticks = (int)MathF.Round(
-        remainingDays * BasinConstants.TicksPerDay,
-        MidpointRounding.AwayFromZero);
+      double effectiveRate =
+        (double)p.GrowthRate * BasinConstants.ActiveDaylightFraction;
+      double remainingDays = remainingGrowth * p.GrowDays / effectiveRate;
+      int ticks = RoundClampedNonNegative(
+        remainingDays * BasinConstants.TicksPerDay);
       if (ticks > maxTicks)
       {
         maxTicks = ticks;
@@ -272,5 +336,21 @@ public static class BasinMath
     return ComputeEffectiveSunLampEnabled(storedEnabled, sunLampUnlocked)
       ? basePowerWatts + extraPowerWatts
       : basePowerWatts;
+  }
+
+  private static int RoundClampedNonNegative(double value)
+  {
+    if (double.IsNaN(value) || value <= 0.0)
+    {
+      return 0;
+    }
+
+    if (double.IsInfinity(value) || value >= int.MaxValue)
+    {
+      return int.MaxValue;
+    }
+
+    double rounded = Math.Round(value, MidpointRounding.AwayFromZero);
+    return rounded >= int.MaxValue ? int.MaxValue : (int)rounded;
   }
 }
